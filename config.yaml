@@ -1,0 +1,122 @@
+# HiBob-to-Timewatch absence code mapping.
+#
+# Map each HiBob policy type name to a numeric Timewatch absence code.
+# Get your codes from Timewatch support.
+# The "display_name" variants handle policies with custom public names
+# (e.g. Vacation shows as "Out of office" in the API).
+
+absence_codes:
+  # HiBob policy type --> Timewatch absence code
+  # Timewatch codes reference:
+  #   1    = חופש (Vacation)
+  #   2    = חצי יום חופש (Half-day vacation)
+  #   3    = מילואים (Military reserve)
+  #   4    = אי העסקה (No employment)
+  #   5    = מחלה ללא תשלום (Sick - unpaid)
+  #   6    = מחלה בתשלום חלקי (Sick - partial pay)
+  #   7    = מחלה בתשלום מלא (Sick - full pay)
+  #   8    = ימי אבל (Bereavement)
+  #   9    = העדרות בתשלום (Paid absence)
+  #   10   = העדרות ללא תשלום (Unpaid absence)
+  #   11   = חופשה ללא תשלום (Unpaid vacation)
+  #   36   = מחלה (Sick)
+  #   193  = ערב יום כיפור (Yom Kippur eve)
+  #   2369 = On call
+  #   2370 = On call - Active
+  #   2446 = עבודה מהבית (Work from home)
+  #   2458 = מחלת ילד (Child sickness)
+  #   2505 = חצי יום מחלה (Half-day sick)
+  #   2506 = יום בחירות (Election day)
+  #   2507 = יום העצמאות (Independence day)
+  #   2508 = טיול חברה (Company trip)
+
+  Vacation: 1                                    # חופש
+  Sick: 36                                       # מחלה
+  PTO: 1                                         # חופש
+  "PTO - Floating Days": 1                       # חופש
+  "Child Sickness": 2458                         # מחלת ילד
+  "Parent Sickness": 36                          # מחלה
+  "Military Reserve Duty (Miluim)": 3            # מילואים
+  "Jury duty (USA)": 9                           # העדרות בתשלום
+  "Bereavement - immediate family member": 8     # ימי אבל
+  "Short unpaid time off": 10                    # העדרות ללא תשלום
+  "Vacation - Marriage Leave": 1                 # חופש
+  "Vacation - Leave for Child's Marriage": 1     # חופש
+  "Vacation - Leave for Birth of a Child": 1     # חופש
+
+display_name_codes:
+  "Out of office": 1        # חופש - Custom name for Vacation in HiBob
+  "Holiday (inactive)": 1   # חופש - Legacy holiday policy
+
+# Sick reason code overrides.
+# When a Sick request has a reasonCode from HiBob, override the Timewatch code.
+# Keys are HiBob reason code IDs (from /timeoff/policy-types/Sick/reason-codes).
+sick_reason_codes:
+  92600: 2458   # "Sick leave - child illness"  -> מחלת ילד
+  92601: 36     # "Sick leave - parent illness" -> מחלה
+  92599: 36     # "Sick leave - self"           -> מחלה
+
+# Half-day code overrides.
+# When a request has startPortion/endPortion of "morning" or "afternoon",
+# the full-day code is replaced with the half-day variant.
+half_day_codes:
+  1: 2       # חופש -> חצי יום חופש
+  36: 2505   # מחלה -> חצי יום מחלה
+  2458: 2458 # מחלת ילד stays as-is (no half-day variant)
+
+# Israeli work calendar
+calendar:
+  # Python weekday(): Mon=0 .. Sun=6. Israeli weekend = Fri(4), Sat(5).
+  weekend_days: [4, 5]
+  # Holidays to skip (dates when Timewatch shouldn't receive absences).
+  # Update this list annually.
+  holidays:
+    - "2026-03-06"   # Purim
+    - "2026-04-02"   # Pesach 1st day
+    - "2026-04-03"   # Pesach 2nd day
+    - "2026-04-08"   # Pesach 7th day
+    - "2026-04-09"   # Pesach 8th day (Mimouna)
+    - "2026-04-16"   # Yom HaZikaron
+    - "2026-04-17"   # Yom HaAtzmaut
+    - "2026-05-21"   # Shavuot
+    - "2026-09-12"   # Rosh Hashana 1
+    - "2026-09-13"   # Rosh Hashana 2
+    - "2026-09-21"   # Yom Kippur
+    - "2026-09-26"   # Sukkot 1st day
+    - "2026-10-03"   # Simchat Torah
+
+# Timewatch API settings
+timewatch:
+  base_url: "http://dubhe.timewatch.co.il/api/v1/empimp/autoLvImp"
+  employee_detection: 1  # 1=employee number, 2=ID number, 3=tag number
+  request_timeout: 30
+
+# Testing filter: only sync these Timewatch employee IDs.
+# Remove or set to [] to sync all employees.
+test_filter:
+  enabled: true
+  timewatch_ids: ["237"]  # Or Baruti
+
+# HiBob API settings
+hibob:
+  base_url: "https://api.hibob.com/v1"
+  timewatch_id_field: "payroll.custom.field_1770201445648"
+  include_private: true
+  include_hourly: true
+  include_pending: false  # only sync approved requests by default
+
+# Timewatch web UI settings (for attendance filling via checkin.timewatch.co.il)
+timewatch_web:
+  base_url: "http://checkin.timewatch.co.il"
+  request_timeout: 30
+
+# Daily attendance pipeline settings
+daily:
+  default_entry: "09:00"
+  default_exit: "17:00"
+  state_file: "daily_state.json"
+
+# Sync settings
+sync:
+  state_file: "sync_state.json"
+  lookback_days: 90      # how far back to look for changes on first run

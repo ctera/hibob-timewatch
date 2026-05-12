@@ -1,0 +1,15 @@
+.env
+sync_state.json
+daily_state.json
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+dist/
+*.egg-info/
+logs/
+.idea/
+.vscode/
+.cursor/
+*.log
